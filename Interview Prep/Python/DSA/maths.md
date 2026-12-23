@@ -1,5 +1,8 @@
 # Maths for Data Structures & Algorithms
 
+> Resources: https://www.youtube.com/watch?v=lmSpZ0bjCyQ
+https://www.youtube.com/watch?v=w6Jw2fsoNn4
+
 ---
 
 ## Table of Contents
@@ -66,9 +69,9 @@ $$2,\ 3,\ 5,\ 7,\ 11,\ 13,\ 17,\ ...$$
 
 Facts you must remember:
 
-- $1$ is **neither prime nor composite** (it has only one divisor).
-- $0$ and negative numbers are not prime.
-- $2$ is the **only even prime**. Every other prime is odd.
+- $1$ is **neither prime nor composite** (it has only one divisor). Why? If $1$ were prime, prime factorisation wouldn't be unique ($6 = 2 \times 3 = 1 \times 2 \times 3 = 1^2 \times 2 \times 3$), breaking the *Fundamental Theorem of Arithmetic*.
+- $0$ and negative numbers are not prime (every integer divides $0$, so $0$ has infinitely many divisors).
+- $2$ is the **only even prime**. Every other prime is odd (any even number $> 2$ is divisible by $2$).
 - A number with more than two divisors is **composite** (e.g. $12$ has divisors $1, 2, 3, 4, 6, 12$).
 
 **Divisors of 13:** only $1$ and $13$ → prime. **Divisors of 12:** $1, 2, 3, 4, 6, 12$ → not prime.
@@ -154,23 +157,37 @@ The condition $c \le \sqrt{n}$ is the same as $c \times c \le n$ (square both si
 
 ```python
 def is_prime(n):
-    if n <= 1:
+    if n <= 1:                 # 0, 1 and negatives cannot be prime
         return False
     c = 2
-    while c * c <= n:          # same as  c <= sqrt(n)
-        if n % c == 0:
-            return False       # found a divisor -> not prime
+    while c * c <= n:          # same as c <= sqrt(n), avoids float inaccuracy
+        if n % c == 0:         # c divides n evenly -> found a 3rd divisor
+            return False
         c += 1
     return True                # no divisor up to sqrt(n) -> prime
 
-for i in range(1, 21):
-    print(i, "prime" if is_prime(i) else "not prime")
-# 1 not prime, 2 prime, 3 prime, 4 not prime, 5 prime, 6 not prime, 7 prime, ...
+for i in range(1, 11):
+    print(f"{i:>2}: {'prime' if is_prime(i) else 'not prime'}")
 
-print(is_prime(1_000_000_007))   # True  (a famous prime, checked in ~31,623 steps)
+print("10^9 + 7 prime?", is_prime(1_000_000_007))
 ```
 
-**Why is $c \times c \le n$ enough for $n = 17$?** We test $c = 2, 3, 4$ (because $4 \times 4 = 16 \le 17$, but $5 \times 5 = 25 > 17$). Nothing divides $17$, and we are done: any larger divisor would pair up with a smaller one we already tested.
+**Output & analysis:**
+```text
+ 1: not prime    (only 1 divisor)
+ 2: prime        (loop 2*2 <= 2 doesn't run -> returns True immediately)
+ 3: prime        (2*2 > 3 -> returns True)
+ 4: not prime    (c=2 divides 4 -> returns False on 1st iteration)
+ ...
+ 9: not prime    (c=2 fails, c=3 divides 9 -> returns False)
+10: not prime    (c=2 divides 10)
+10^9 + 7 prime? True
+```
+Notice `1_000_000_007` only takes $\lfloor\sqrt{10^9 + 7}\rfloor - 1 \approx 31{,}621$ iterations instead of a billion.
+
+**Dry run on $n = 17$:** We test $c = 2, 3, 4$ (because $4 \times 4 = 16 \le 17$, whereas $5 \times 5 = 25 > 17$). None divides $17$, so it returns `True`. Any larger divisor would pair with a smaller one $< 5$ that we already tested.
+
+**Dry run on $n = 36$:** $c = 2$: $36 \bmod 2 = 0$ → returns `False` on the very first iteration (worst case only happens when $n$ *is* prime or a square of a prime like $49 = 7^2$).
 
 | | Brute force | Optimised |
 |---|---|---|
@@ -267,15 +284,28 @@ def factors_sorted(n):
     i = 1
     while i * i <= n:
         if n % i == 0:
-            small.append(i)
-            if i != n // i:
-                large.append(n // i)
+            small.append(i)            # discovered in ascending order
+            if i != n // i:            # skip duplicate when n is a perfect square
+                large.append(n // i)   # discovered in descending order
         i += 1
-    return small + large[::-1]         # large factors were found in descending order
+    return small + large[::-1]         # reverse large so the whole list is sorted
 
 print(factors_sorted(20))   # [1, 2, 4, 5, 10, 20]
 print(factors_sorted(36))   # [1, 2, 3, 4, 6, 9, 12, 18, 36]
 ```
+
+**Dry run for $n = 36$:**
+
+| $i$ | $36 \bmod i$ | `small` | `large` | Note |
+|---|---|---|---|---|
+| 1 | 0 | `[1]` | `[36]` | $1 \ne 36$ |
+| 2 | 0 | `[1, 2]` | `[36, 18]` | $2 \ne 18$ |
+| 3 | 0 | `[1, 2, 3]` | `[36, 18, 12]` | $3 \ne 12$ |
+| 4 | 0 | `[1, 2, 3, 4]` | `[36, 18, 12, 9]` | $4 \ne 9$ |
+| 5 | 1 | `[1, 2, 3, 4]` | `[36, 18, 12, 9]` | skipped |
+| 6 | 0 | `[1, 2, 3, 4, 6]` | `[36, 18, 12, 9]` | $i = n // i = 6$, so not added to `large` |
+
+Reversing `large` gives `[9, 12, 18, 36]`, and concatenating produces `[1, 2, 3, 4, 6, 9, 12, 18, 36]` in $O(\sqrt{n})$ without needing `.sort()`.
 
 Because we now *store* factors, the extra space is proportional to how many there are (at most about $\sqrt{n}$ entries of each kind), so we say $O(\sqrt{n})$ time **and** $O(\sqrt{n})$ space. (Constants do not matter in Big-Oh.)
 
@@ -297,6 +327,39 @@ print(count_factors(36))   # 9 -> odd count because 36 is a perfect square
 ```
 
 > **Neat fact:** only perfect squares have an **odd** number of divisors, because their square root pairs with itself.
+
+### 2.6 Prime factorisation of a single number ($O(\sqrt{n})$) & counting divisors
+
+Every integer $n > 1$ can be written uniquely as a product of prime powers:
+
+$$n = p_1^{e_1} \cdot p_2^{e_2} \cdot ... \cdot p_k^{e_k}$$
+
+To factorise $n$ without building a sieve, divide out each candidate factor $d = 2, 3, ...$ up to $\sqrt{n}$ completely using a `while` loop. Because smaller prime factors are divided out completely before $d$ advances, $d$ can only divide the remaining $n$ when $d$ is prime! If `n > 1` remains after the loop, that remainder itself is a prime factor $> \sqrt{n}$ (there can be at most one such prime factor, since two primes $> \sqrt{n}$ would multiply to $> n$).
+
+```python
+def prime_factorise(n):
+    """Returns dict {prime: exponent} for n > 1 in O(sqrt(n)) time."""
+    factors = {}
+    d = 2
+    while d * d <= n:
+        while n % d == 0:              # divide out d completely before moving on
+            factors[d] = factors.get(d, 0) + 1
+            n //= d
+        d += 1
+    if n > 1:                          # leftover > 1 is guaranteed to be prime
+        factors[n] = factors.get(n, 0) + 1
+    return factors
+
+print(prime_factorise(84))    # {2: 2, 3: 1, 7: 1}  -> 84 = 2^2 * 3^1 * 7^1
+print(prime_factorise(36))    # {2: 2, 3: 2}        -> 36 = 2^2 * 3^2
+print(prime_factorise(97))    # {97: 1}             -> 97 is prime
+```
+
+**Formula for total number of divisors:** For $n = p_1^{e_1} p_2^{e_2} \cdot ... \cdot p_k^{e_k}$, each prime $p_i$ can be picked $0, 1, ..., e_i$ times ($e_i + 1$ choices), so:
+
+$$\text{number of divisors} = (e_1 + 1)(e_2 + 1) \cdot ... \cdot (e_k + 1)$$
+
+*Check on $36 = 2^2 \cdot 3^2$:* $(2 + 1)(2 + 1) = 3 \times 3 = 9$ divisors (matching `count_factors(36) == 9`). And notice this product is odd if and only if every $(e_i + 1)$ is odd, i.e. every $e_i$ is even — which means $n$ is a perfect square!
 
 ---
 
@@ -480,25 +543,34 @@ The same crossing idea can remember *which prime* crossed a number out. That giv
 
 ```python
 def spf_sieve(n):
-    spf = list(range(n + 1))                   # spf[i] = i initially
+    spf = list(range(n + 1))                   # spf[i] = i initially (every number is its own SPF)
     for p in range(2, int(n ** 0.5) + 1):
-        if spf[p] == p:                        # p is prime
+        if spf[p] == p:                        # p was never overwritten -> p is prime
             for j in range(p * p, n + 1, p):
-                if spf[j] == j:                # not yet assigned a smaller prime
+                if spf[j] == j:                # only set the FIRST (smallest) prime dividing j
                     spf[j] = p
     return spf
 
 def prime_factors(x, spf):
     result = []
     while x > 1:
-        result.append(spf[x])
-        x //= spf[x]
+        result.append(spf[x])                  # grab smallest prime factor of x
+        x //= spf[x]                           # shrink x by at least half -> O(log x) steps
     return result
 
 spf = spf_sieve(100)
-print(prime_factors(84, spf))    # [2, 2, 3, 7]    (84 = 2^2 * 3 * 7)
-print(prime_factors(97, spf))    # [97]
+print("spf[84] =", spf[84], " -> factors:", prime_factors(84, spf))
+print("spf[97] =", spf[97], " -> factors:", prime_factors(97, spf))
 ```
+
+**Output & trace for `84`:**
+```text
+spf[84] = 2  -> factors: [2, 2, 3, 7]
+spf[97] = 97 -> factors: [97]
+```
+Step-by-step division: `84 -> (÷2) 42 -> (÷2) 21 -> (÷3) 7 -> (÷7) 1`. Since each step divides $x$ by at least $2$, factorising any $x \le N$ takes at most $\log_2 x$ divisions ($O(\log x)$ time), which is huge when answering thousands of factorisation queries!
+
+> **Memory note ($N > 10^7$):** A standard sieve needs $O(N)$ memory ($\sim 10^7$ ints/bytes fits easily, $10^9$ does not). When asked for primes in a large range $[L, R]$ (e.g. $L, R \le 10^{12}$ with $R - L \le 10^6$), use a **segmented sieve**: sieve primes up to $\sqrt{R}$ first, then mark multiples only inside the shifted array of size $R - L + 1$.
 
 ---
 
@@ -622,9 +694,13 @@ $$\text{root} = \frac{1}{2}\left(x + \frac{n}{x}\right)$$
 - If $x$ is **too big** ($x > \sqrt{n}$), then $n/x$ is **too small**, and vice versa. The true root lies between them, so their **average** is closer to the root than either.
 - If the guess is exactly right, $x = \sqrt{n}$, then $\frac{1}{2}(\sqrt{n} + \frac{n}{\sqrt{n}}) = \frac{1}{2}(\sqrt{n} + \sqrt{n}) = \sqrt{n}$. The formula leaves a correct guess unchanged.
 
-**Derivation.** Newton–Raphson finds a zero of $f(x) = x^2 - n$ by iterating $x \leftarrow x - \frac{f(x)}{f'(x)}$:
+**Derivation.** Newton–Raphson finds a zero of $f(x) = x^2 - n$ by following the tangent line at the current guess $x_0$:
 
-$$x - \frac{x^2 - n}{2x} = \frac{2x^2 - x^2 + n}{2x} = \frac{x + n/x}{2}.$$
+1. Slope of tangent at $x_0$ is $f'(x_0) = 2x_0$.
+2. Tangent line equation: $y - (x_0^2 - n) = 2x_0(x - x_0)$.
+3. Set $y = 0$ (where the tangent crosses the x-axis) and solve for $x$:
+
+$$x = x_0 - \frac{x_0^2 - n}{2x_0} = \frac{2x_0^2 - x_0^2 + n}{2x_0} = \frac{x_0 + n/x_0}{2}$$
 
 ```text
 f(x) = x^2 - n
@@ -779,7 +855,7 @@ print(to_int32(big + big))                      # -294967296   (overflowed!)
 print(((big % MOD) + (big % MOD)) % MOD)        # 999999979  (always stays below MOD)
 ```
 
-> **Division is different.** You cannot just write $\frac{a \bmod m}{b \bmod m}$; division needs the *modular inverse*, next.
+> **Division is different — why naive division fails:** Suppose $a = 12,\ b = 4,\ m = 5$. The true answer is $(12 / 4) \bmod 5 = 3 \bmod 5 = 3$. If you naively reduced first, $\frac{12 \bmod 5}{4 \bmod 5} = \frac{2}{4} = 0.5$, which isn't even an integer! Division requires multiplying by the *modular inverse* instead.
 
 ### 5.4 Modulo "gotchas" worth remembering
 
@@ -947,15 +1023,22 @@ result = a^1 * a^4 * a^8 = a^13
 def power_iter(a, b):
     result = 1
     while b > 0:
-        if b & 1:                # lowest bit is 1 -> include this power of a
-            result *= a
-        a *= a                   # a, a^2, a^4, a^8, ...
-        b >>= 1                  # shift to the next bit
+        if b & 1:                # bitwise AND with 1 checks if b is odd (lowest bit == 1)
+            result *= a          # include current power of a in the product
+        a *= a                   # square base: a -> a^2 -> a^4 -> a^8 ...
+        b >>= 1                  # right-shift by 1 bit (same as b //= 2, drops processed bit)
     return result
 
-print(power_iter(5, 13) == 5 ** 13)    # True
-print(power_iter(2, 100))              # 1267650600228229401496703205376
+print("5^13 match?", power_iter(5, 13) == 5 ** 13)
+print("2^100 =", power_iter(2, 100))
 ```
+
+**Output & analysis:**
+```text
+5^13 match? True
+2^100 = 1267650600228229401496703205376
+```
+`2^100` takes just `7` loop iterations (`100` has `7` bits: `1100100_2`) instead of `100` multiplications.
 
 ### 6.6 Modular exponentiation
 
@@ -994,6 +1077,8 @@ print(power_mod_rec(2, 10, 1000))    # 24
 ```
 
 > **Python built-in:** `pow(a, b, m)` does exactly this. Use it in real code; write your own for interviews.
+>
+> **Note for 64-bit C++/Java:** If $m$ is around $10^{18}$, `(result * a)` can overflow 64-bit integers before `% m`. To avoid that, use **binary multiplication** (Russian peasant multiplication: compute `(a * b) % m` by adding and doubling `a` in $O(\log b)$ steps) or `__int128` in C++.
 
 ### 6.7 Speed demo
 
@@ -1268,6 +1353,18 @@ def mod_inverse(b, m):
 print(mod_inverse(6, 7), mod_inverse(3, 11), mod_inverse(4, 8))   # 6 4 None
 ```
 
+**Step-by-step trace of `ext_gcd(30, 12)`:**
+
+1. **Going down (Euclid steps):**
+   - `ext_gcd(30, 12)` calls `ext_gcd(12, 6)` ($30 // 12 = 2$, $30 \bmod 12 = 6$)
+   - `ext_gcd(12, 6)` calls `ext_gcd(6, 0)` ($12 // 6 = 2$, $12 \bmod 6 = 0$)
+   - `ext_gcd(6, 0)` hits base case → returns `(g=6, x=1, y=0)` because $6(1) + 0(0) = 6$.
+2. **Unwinding back up (`x = y1`, `y = x1 - (a // b) * y1`):**
+   - At `(12, 6)` with `(x1, y1) = (1, 0)`: `x = 0`, `y = 1 - (12 // 6)*0 = 1` → `(6, 0, 1)` ($12(0) + 6(1) = 6$).
+   - At `(30, 12)` with `(x1, y1) = (0, 1)`: `x = 1`, `y = 0 - (30 // 12)*1 = -2` → `(6, 1, -2)` ($30(1) + 12(-2) = 6$).
+
+And for `ext_gcd(3, 5)`: it returns `(1, 2, -1)` because $3(2) + 5(-1) = 1$, so $3^{-1} \bmod 5 = 2 \bmod 5 = 2$ (check: $3 \times 2 = 6 \equiv 1 \pmod 5$).
+
 This is the general-purpose way to get a modular inverse (it works for any modulus coprime to $b$, not only primes).
 
 ---
@@ -1365,7 +1462,9 @@ print(reduce(lcm, [12, 18, 30]))       # 180
 
 $$n! = 1 \times 2 \times 3 \times ... \times n, \qquad 5! = 1 \cdot 2 \cdot 3 \cdot 4 \cdot 5 = 120$$
 
-**Always remember:** $0! = 1$ (and $1! = 1$). Reason: an empty product is $1$, and it keeps formulas like $\binom{n}{0} = 1$ consistent. This is the base case.
+**Always remember:** $0! = 1$ (and $1! = 1$). Why?
+- **Combinatorially:** there is exactly `1` way to arrange $0$ items (do nothing).
+- **Algebraically:** since $n! = n \cdot (n - 1)!$, plugging in $n = 1$ gives $1! = 1 \cdot 0!$, so $0! = 1! / 1 = 1$. It also keeps formulas like $\binom{n}{0} = \frac{n!}{0!n!} = 1$ consistent.
 
 ```text
 Value
@@ -1503,15 +1602,25 @@ $$\binom{n}{r} = \prod_{i=1}^{r} \frac{n - r + i}{i}$$
 def ncr(n, r):
     if r < 0 or r > n:
         return 0
-    r = min(r, n - r)                     # use symmetry: C(n, r) = C(n, n-r)
+    r = min(r, n - r)                     # use symmetry: C(n, r) = C(n, n-r) to do fewer steps
     result = 1
     for i in range(1, r + 1):
         result = result * (n - r + i) // i
     return result
 
 print(ncr(10, 3), ncr(52, 5), ncr(50, 25))
-# 120 2598960 126410606437752
 ```
+
+**Output & dry run for `ncr(10, 3)`:**
+```text
+120 2598960 126410606437752
+```
+Step-by-step for `n = 10, r = 3` (`n - r = 7`):
+- `i = 1`: `result = 1 * (7 + 1) // 1 = 8` (which is $\binom{8}{1}$)
+- `i = 2`: `result = 8 * (7 + 2) // 2 = 72 // 2 = 36` (which is $\binom{9}{2}$)
+- `i = 3`: `result = 36 * (7 + 3) // 3 = 360 // 3 = 120` (which is $\binom{10}{3}$)
+
+Notice that multiplying before dividing guarantees exact integer division at every step because the product of $i$ consecutive integers is always divisible by $i!$ (and here the intermediate value equals $\binom{n-r+i}{i}$).
 
 **Complexity:** $O(r)$ time, $O(1)$ space, and the intermediate numbers stay small.
 
@@ -2215,6 +2324,9 @@ def convert_to_title(column_number: int) -> str:
         column_number, rem = divmod(column_number, 26)
         chars.append(chr(ord('A') + rem))
     return "".join(reversed(chars))
+
+# Example trace: 28 -> (28-1)=27 -> 27%26=1 ('B'), 27//26=1 -> (1-1)=0 -> 0%26=0 ('A') -> "AB"
+print(convert_to_title(1), convert_to_title(28), convert_to_title(701))  # A AB ZY
 ```
 
 #### E7. [Maximum Product of Three Numbers](https://leetcode.com/problems/maximum-product-of-three-numbers/)
@@ -2366,6 +2478,9 @@ def next_greater_element(n: int) -> int:
     d[i + 1:] = reversed(d[i + 1:])
     ans = int("".join(d))
     return ans if ans < (1 << 31) else -1
+
+# Example: n=1243 -> pivot i=1 ('2'), rightmost > '2' is '3' -> swap -> 1342 -> reverse suffix -> 1324
+print(next_greater_element(1243), next_greater_element(321))  # 1324 -1
 ```
 
 #### M6. [Angle Between Hands of a Clock](https://leetcode.com/problems/angle-between-hands-of-a-clock/)
@@ -2420,6 +2535,9 @@ def kth_factor(n: int, k: int) -> int:
             if k == 0:
                 return n // i
     return -1
+
+# Factors of 12: small=(1,2,3), large=(12,6,4) -> 3rd factor is 3, 5th factor is 6
+print(kth_factor(12, 3), kth_factor(12, 5), kth_factor(7, 2))  # 3 6 7
 ```
 
 #### M9. [Queries on Number of Points Inside a Circle](https://leetcode.com/problems/queries-on-number-of-points-inside-a-circle/)
@@ -2534,6 +2652,9 @@ def get_permutation(n: int, k: int) -> str:
         idx, k = divmod(k, fact[i])
         out.append(digits.pop(idx))
     return "".join(out)
+
+# Example: n=3, k=4 -> 0-based k=3; fact=[1,1,2]; idx=3//2=1 ('2'), idx=1//1=1 ('3'), idx=0 ('1') -> "231"
+print(get_permutation(3, 4), get_permutation(4, 9))  # 231 2314
 ```
 
 #### H2. [Basic Calculator](https://leetcode.com/problems/basic-calculator/)
@@ -2559,6 +2680,9 @@ def calculate(s: str) -> int:
             prev_res, prev_sign = stack.pop()
             res = prev_res + prev_sign * res
     return res + sign * num
+
+# Trace "(1+(4+5+2)-3)+(6+8)": pushes outer (res, sign) before each '(' and restores on ')'
+print(calculate("(1+(4+5+2)-3)+(6+8)"))  # 23
 ```
 
 #### H3. [Max Points on a Line](https://leetcode.com/problems/max-points-on-line/)
@@ -2585,6 +2709,9 @@ def max_points(points: list[list[int]]) -> int:
             slopes[(dx, dy)] += 1
             best = max(best, slopes[(dx, dy)] + 1)
     return best
+
+# Using gcd avoids float division (1/3 == 0.333333... precision loss)
+print(max_points([[1,1],[3,2],[5,3],[4,1],[2,3],[1,4]]))  # 4
 ```
 
 #### H4. [Number of Digit One](https://leetcode.com/problems/number-of-digit-one/)
@@ -2603,4 +2730,7 @@ def count_digit_one(n: int) -> int:
             count += m
         m *= 10
     return count
+
+# Trace n=13: m=1 gives 2 ones (1, 11) + m=10 gives 4 ones (10,11,12,13) = 6 total
+print(count_digit_one(13), count_digit_one(0))  # 6 0
 ```

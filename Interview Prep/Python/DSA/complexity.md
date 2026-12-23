@@ -1,5 +1,7 @@
 # Time & Space Complexity
 
+> Resource: https://www.youtube.com/watch?v=mV3wrLBbuuE
+
 ---
 
 ## Table of Contents
@@ -65,6 +67,8 @@ The slopes differ (that's hardware), but **both are straight lines**. The *shape
 
 We usually write it as a function of the input size $n$, for example $T(n) = 3n + 5$, and simplify it (using the rules in Section 3) to $O(n)$.
 
+> **What counts as "1 step"? (RAM model):** Basic operations—reading/writing a variable, array indexing (`arr[i]`), arithmetic (`+`, `-`, `*`, `//`), comparisons (`<`, `==`), and returning—all count as $O(1)$ constant-time steps. When analysing an algorithm, we count how many times these basic steps execute as a function of $n$.
+
 ### 1.3 Quick Python experiment
 
 ```python
@@ -85,7 +89,7 @@ for n in [10_000, 100_000, 1_000_000, 2_000_000]:
     print(f"n = {n:>9,}   time = {elapsed:.4f} s")
 ```
 
-Doubling $n$ roughly doubles the time. On a different computer the *absolute* numbers change, but the "doubling $n$ doubles time" pattern stays. That pattern is $O(n)$.
+Doubling $n$ roughly doubles the time. On a different computer the *absolute* numbers change, but the "doubling $n$ doubles time" pattern stays (going from `100,000` to `1,000,000` makes elapsed time ~10x larger, and `1,000,000` to `2,000,000` makes it ~2x larger). That linear scaling pattern is $O(n)$.
 
 ---
 
@@ -158,6 +162,10 @@ These are the rules the whole subject rests on.
 
 *Why worst case?* Think of infrastructure and optimisation: when you design a system (say ten people versus two million users hitting your app) you need a guarantee that it will not fall over in the bad situation. A promise of "never worse than this" is the useful one. This is why we use **Big-Oh** (an upper bound).
 
+> **Common misconception — Case vs. Notation:**
+> - **Best / Average / Worst case** describe *which input* we feed the algorithm (e.g. target at index `0` vs missing).
+> - **$O, \Omega, \Theta$** are *mathematical bounds* on any function. Every case can have its own bound: e.g., linear search has worst-case $\Theta(n)$ (both $O(n)$ and $\Omega(n)$) and best-case $\Theta(1)$. Do not confuse "Big-Oh = worst case" with "Big-Omega = best case".
+
 ### Rule 2: Always think about **large inputs** ($n \to \infty$)
 
 For small data, any algorithm is fast and trends can be misleading. The relationship between two algorithms *stabilises* after some point; beyond that point it never flips again. We care about that eventual, permanent trend. Real trouble (timeouts, crashes) only appears when data is large, so that is the regime we analyse.
@@ -206,7 +214,14 @@ for n in [10, 100, 1_000, 1_000_000]:
     print(f"n={n:>9,}  exact/leading = {exact(n)/leading(n):.6f}")
 ```
 
-The ratio tends to $1$: the extra terms become irrelevant as $n$ grows.
+**Output & analysis:**
+```text
+n=       10  exact/leading = 1.152000
+n=      100  exact/leading = 1.013502
+n=    1,000  exact/leading = 1.001335
+n=1,000,000  exact/leading = 1.000001
+```
+At $n = 10$, the lower-order terms add $15.2\%$. By $n = 1{,}000{,}000$, they add only $0.0001\%$ ($1.000001$). As $n \to \infty$, the ratio tends to $1$, which is why smaller terms are irrelevant.
 
 ### 3.2 Warning: exponential growth is terrible
 
@@ -257,6 +272,18 @@ for n in [1, 2, 5, 10, 20, 40]:
     print(f"{n:>6} {math.log2(n):>8.2f} {n*math.log2(n):>10.1f} {n**2:>12} {2**n:>20}")
 ```
 
+**Output & analysis:**
+```text
+     n    log n    n log n          n^2                  2^n
+     1     0.00        0.0            1                    2
+     2     1.00        2.0            4                    4
+     5     2.32       11.6           25                   32
+    10     3.32       33.2          100                 1024
+    20     4.32       86.4          400              1048576
+    40     5.32      212.9         1600        1099511627776
+```
+Look at $n = 40$: $n \log_2 n$ is just `213` operations and $n^2$ is `1,600`, while $2^{40}$ is over **1 trillion** ($1.099 \times 10^{12}$). Even doubling `n` from `20` to `40` only quadruples $n^2$ (`400 -> 1,600`), whereas $2^n$ jumps by $2^{20} \approx 1{,}000{,}000\times$!
+
 ---
 
 ## 5. Asymptotic notations: O, Ω, Θ, o, ω
@@ -271,7 +298,14 @@ Before the formal definitions, here is the plain-English picture when comparing 
 | $f = o(g)$ | $f$ grows **strictly slower** than $g$ | $f < g$ | loose (strict) upper bound |
 | $f = \omega(g)$ | $f$ grows **strictly faster** than $g$ | $f > g$ | loose (strict) lower bound |
 
-The formal tool for all five is the **limit of the ratio $\frac{f(n)}{g(n)}$ as $n \to \infty$**.
+The formal tool for all five is the **limit of the ratio $\frac{f(n)}{g(n)}$ as $n \to \infty$** (or equivalently, the $(c, n_0)$ inequality definition).
+
+> **Formal $(c, n_0)$ textbook definitions (good to know alongside limits):**
+> - $f(n) = O(g(n))$ if there exist constants $c > 0$ and $n_0 \ge 1$ such that $0 \le f(n) \le c \cdot g(n)$ for all $n \ge n_0$.
+> - $f(n) = \Omega(g(n))$ if there exist $c > 0, n_0$ such that $f(n) \ge c \cdot g(n) \ge 0$ for all $n \ge n_0$.
+> - $f(n) = \Theta(g(n))$ if $c_1 \cdot g(n) \le f(n) \le c_2 \cdot g(n)$ for all $n \ge n_0$.
+>
+> *Why learn both?* Limits are fastest for polynomials/logs, while the $(c, n_0)$ definition still works when $\lim \frac{f(n)}{g(n)}$ doesn't exist (e.g. oscillating functions like $f(n) = n(2 + \sin n)$, which is $\Theta(n)$ since $n \le f(n) \le 3n$).
 
 ### 5.1 Big-Oh ($O$): the upper bound
 
@@ -420,6 +454,13 @@ print(classify(lambda n: n**2,             lambda n: n**3))   # o
 print(classify(lambda n: n**3,             lambda n: n**2))   # ω
 ```
 
+**Output & analysis:**
+```text
+f = Θ(g)   (O and Ω)    # at n=10^6, ratio is 6.000003 (finite positive constant -> Θ)
+f = o(g)   (and O(g))  # at n=10^6, ratio is 1e-6     (heading to 0 -> o)
+f = ω(g)   (and Ω(g))  # at n=10^6, ratio is 1e6      (heading to infinity -> ω)
+```
+
 ---
 
 ## 6. Space complexity and auxiliary space
@@ -479,6 +520,8 @@ def reverse_in_place(a):
 def reversed_copy(a):
     return a[::-1]
 ```
+
+> **Python slicing tip:** Expressions like `arr[:mid]` or `arr[mid:]` do **not** create zero-cost views—they copy elements into a brand-new list of length `mid`, taking $O(\text{slice size})$ extra time and space. In interviews, pass `(low, high)` index bounds instead if you want $O(1)$ slice overhead.
 
 ---
 
@@ -564,6 +607,46 @@ while i < n:
 ```
 
 If the loop variable is multiplied (or divided) by a constant each time, the loop runs $O(\log n)$ times.
+
+### 7.5 Sequential loops & independent inputs ($O(n + m)$)
+
+- **Same input size $n$ in sequence:** two separate loops take $O(n) + O(n) = O(2n) = O(n)$ (add complexities, don't multiply!).
+- **Different independent inputs $n$ and $m$:**
+
+```python
+for x in arr_a:      # runs len(arr_a) = n times
+    ...
+for y in arr_b:      # runs len(arr_b) = m times
+    ...
+# Total: O(n + m)  (cannot simplify further since either n or m could be larger)
+```
+
+### 7.6 Trap: doubling outer loop + `i`-length inner loop ($O(n)$, NOT $O(n \log n)$!)
+
+```python
+i = 1
+while i <= n:              # i = 1, 2, 4, 8, ..., n
+    for j in range(i):     # runs i times
+        count += 1
+    i *= 2
+```
+
+Since `i` doubles, the inner counts form a geometric series: $1 + 2 + 4 + 8 + ... + n = 2n - 1$, which simplifies to **$O(n)$** (the last iteration alone does half the total work!).
+
+### 7.7 Harmonic loop ($O(n \log n)$)
+
+```python
+for i in range(1, n + 1):
+    for j in range(i, n + 1, i):   # steps by i -> runs n/i times
+        count += 1
+```
+
+Total work: $\frac{n}{1} + \frac{n}{2} + \frac{n}{3} + ... + \frac{n}{n} = n \cdot H_n = O(n \log n)$ (this is the exact pattern inside divisor-counting loops and similar to the Sieve).
+
+### 7.8 Square-root loop & Amortized $O(1)$
+
+- **Square-root loop:** `i = 1; while i * i <= n: i += 1` stops when $i > \sqrt{n}$, so it runs **$O(\sqrt{n})$** times (used in `is_prime` and `factors`).
+- **Amortized complexity:** Sometimes an operation is usually $O(1)$ and rarely $O(n)$—for instance, appending to a Python `list` (dynamic array) copies the whole array whenever capacity doubles ($1, 2, 4, 8, ...$). Over $n$ appends, total copying work is $1 + 2 + 4 + ... + n < 2n$, so the **amortized cost per append is $O(1)$**.
 
 ---
 
@@ -653,6 +736,8 @@ print(selection_sort([4, 5, 1, 2, 3]))       # [1, 2, 3, 4, 5]
 | Stable | **No** |
 
 > **Nice property:** selection sort makes at most $O(n)$ swaps, so it is useful when **memory writes are expensive**.
+>
+> **Why Selection Sort is unstable (counterexample):** Consider `[4a, 4b, 1]` (two equal `4`s tagged `a` and `b`). Selecting the minimum (`1`) swaps it with index `0` (`4a`), giving `[1, 4b, 4a]` — `4a` and `4b` swapped order! By contrast, Bubble Sort and Insertion Sort only swap/shift on strict `>` (`arr[j] > arr[j+1]`), so equal elements never cross each other.
 
 ### 8.3 Insertion Sort
 
@@ -714,8 +799,10 @@ def bubble_ops(a):
 
 # Total comparisons always equals n(n-1)/2 without early exit
 for n in [10, 100, 1000]:
-    print(n, bubble_ops(random.sample(range(10*n), n)), n*(n-1)//2)
+    print(f"n={n:>4}  ops={bubble_ops(random.sample(range(10*n), n)):>6}  formula={n*(n-1)//2:>6}")
 ```
+
+**Output:** `n=  10  ops=    45  formula=    45`, `n= 100  ops=  4950  formula=  4950`, `n=1000  ops=499500  formula=499500`. Regardless of input values, the unflagged inner loop always performs the exact triangular sum $n(n-1)/2$.
 
 ---
 
@@ -818,6 +905,21 @@ For $T(n) = a \cdot T(n/b) + \Theta(n^d)$ with $a \ge 1, b > 1$:
 | $a > b^d$ | $\Theta(n^{\log_b a})$ |
 
 Limitation: all subproblems must be the **same size** ($n/b$). It cannot handle $T(n) = 3T(n/3) + 4T(n/4) + n^2$. Akra-Bazzi can.
+
+**Visual intuition — Recursion Tree for Merge Sort ($T(n) = 2T(n/2) + n$):**
+
+```text
+Level 0:            [n]                      work = n
+                  /     \
+Level 1:      [n/2]     [n/2]                work = n/2 + n/2 = n
+              /   \     /   \
+Level 2:   [n/4] [n/4] [n/4] [n/4]           work = 4 * (n/4) = n
+             ...                             ...  (log2 n levels total)
+Level k:   [1] [1] ... [1] (n leaves)        work = n * 1 = n
+                                             -------------------------
+                                             Total = n * log2(n) -> O(n log n)
+```
+This tree picture explains why balanced divide-and-conquer gives $O(n \log n)$: there are $\log_2 n$ levels and every level sums to $n$ work. Master's Theorem and Akra-Bazzi simply generalize whether the root ($g(n)$), the levels (balanced $\log n$), or the leaves ($n^p$) dominate!
 
 ### 10.4 Method 3: Akra-Bazzi
 
@@ -999,7 +1101,15 @@ p, val = akra_bazzi([(1, 0.5)], lambda u: 1, 10**6)
 print("binary search p =", round(p, 4), "  value / log x =", val / math.log(10**6))
 ```
 
-The printed ratios settle near constants, confirming $x \log x$, $x^2 \log x$, $x^2$, and $\log x$.
+The printed ratios settle near constants, confirming $x \log x$, $x^2 \log x$, $x^2$, and $\log x$:
+
+```text
+merge sort     p = 1.0000   ratio = 0.842296    (val / (x ln x) -> constant)
+example 2      p = 2.0000   ratio = 1.108727    (val / (x^2 ln x) -> constant)
+example 3      p = 1.5605   ratio = 2.253052    (p < 2, so val / x^2 -> constant)
+binary search  p = 0.0000   ratio = 2.051362    (val / ln x -> constant)
+```
+Notice how in Example 3, bisection finds $p \approx 1.5605$ (between $1$ and $2$, matching our manual estimate!), confirming $p < 2$ and $\Theta(x^2)$.
 
 ---
 
@@ -1017,7 +1127,7 @@ where the $a_i$ are constants and **$d$ is the order** of the recurrence.
 
 ### 11.2 Worked example: Fibonacci $f(n) = f(n-1) + f(n-2)$
 
-**Step 1: Guess a solution of the form $f(n) = \alpha^n$.**
+**Step 1: Guess a solution of the form $f(n) = \alpha^n$.** *(Why guess $\alpha^n$? Because shifting $n \to n-1$ multiplies $\alpha^n$ by a constant factor $\alpha^{-1}$, turning a recurrence into a simple polynomial equation.)*
 
 $$\alpha^n = \alpha^{n-1} + \alpha^{n-2}$$
 
@@ -1099,11 +1209,17 @@ for n in [10, 20, 30]:
     b = fib_formula(n); c = fib_iter(n); d = fib_memo(n)
     print(n, a, b, c, d, f"naive took {t1 - t0:.3f}s")
 
-# Formula starts to lose accuracy around n ~ 70 due to float precision:
-print(fib_formula(70), fib_iter(70))
+# Formula starts to lose accuracy past n ~ 70 due to 64-bit float precision (~15-17 digits):
+print("n=70:", fib_formula(70), fib_iter(70))
+print("n=75:", fib_formula(75), fib_iter(75))
 ```
 
-Notice how `fib_naive(30)` is already noticeably slow while the others are instant, and `fib_naive(40)` takes minutes.
+**Output & analysis:**
+```text
+n=70: 190392490709135 190392490709135    (still matches at 15 digits)
+n=75: 2111485077978055 2111485077978050  (diverges by 5! 64-bit float ran out of precision)
+```
+Notice how `fib_naive(30)` is already noticeably slow (~2.7 million calls) while the others are instant, and `fib_naive(40)` takes minutes. Meanwhile `fib_formula` is $O(1)$ arithmetic steps, but IEEE-754 double-precision floats only store ~15–17 decimal digits accurately, so it breaks down past $n \approx 70$.
 
 #### Counting the calls
 
@@ -1117,8 +1233,10 @@ def fib_calls(n):
     return a + b, ca + cb + 1
 
 for n in [5, 10, 15, 20, 25]:
-    print(n, fib_calls(n)[1])     # grows by ~1.618x every time n goes up by 1
+    print(f"n={n:>2}  calls={fib_calls(n)[1]}")
 ```
+
+**Output:** `n=5 -> 15`, `n=10 -> 177`, `n=15 -> 1973`, `n=20 -> 21891`, `n=25 -> 242785` (every $+5$ on $n$ multiplies calls by $\varphi^5 \approx 11.09\times$!).
 
 ### 11.3 When roots are repeated
 
@@ -1204,8 +1322,8 @@ def f_rec(n):
     return v
 
 closed = lambda n: (5/2)*4**n - 3**(n+1)
-print([f_rec(n) for n in range(1, 7)])
-print([closed(n)  for n in range(1, 7)])     # identical sequences
+print([f_rec(n) for n in range(1, 7)])       # [1, 13, 79, 397, 1831, 8053]
+print([int(closed(n)) for n in range(1, 7)]) # [1, 13, 79, 397, 1831, 8053] (identical)
 ```
 
 #### How to guess a particular solution
@@ -1259,8 +1377,8 @@ def g_rec(n):
         v = 2*v + 2**i
     return v
 
-print([g_rec(n) for n in range(7)])
-print([(n + 1) * 2**n for n in range(7)])      # matches closed form
+print([g_rec(n) for n in range(7)])               # [1, 4, 12, 32, 80, 192, 448]
+print([(n + 1) * 2**n for n in range(7)])      # [1, 4, 12, 32, 80, 192, 448] (matches closed form)
 ```
 
 #### Worked Example C (polynomial guess): $f(n) = 2f(n-1) + n$, $f(0) = 0$
@@ -1369,12 +1487,19 @@ def fib_depth(n, depth=1, stats=None):
 for n in [5, 10, 15, 20]:
     s = fib_depth(n)
     print(f"n={n:>2}  calls={s['calls']:>6}  max stack depth={s['max_depth']}")
-# calls grow exponentially, max depth grows only linearly (= n)
 
 print("Python's default recursion limit:", sys.getrecursionlimit())
 ```
 
-*(Python's recursion limit exists precisely because deep recursion consumes stack space.)*
+**Output & analysis:**
+```text
+n= 5  calls=    15  max stack depth=5
+n=10  calls=   177  max stack depth=10
+n=15  calls=  1973  max stack depth=15
+n=20  calls= 21891  max stack depth=20
+Python's default recursion limit: 1000
+```
+Compare the two columns: `calls` (time) blows up exponentially ($15 \to 21{,}891$), while `max stack depth` (space) equals $n$ exactly! Python caps recursion depth at `1000` frames by default precisely so runaway recursion cannot exhaust the process call stack. *(Note: some functional/compiled languages optimise **tail recursion**—where the recursive call is the very last operation—into $O(1)$ stack space, though Python intentionally does not perform tail-call elimination.)*
 
 ---
 
@@ -1385,6 +1510,17 @@ print("Python's default recursion limit:", sys.getrecursionlimit())
 - **NP-complete:** the "hardest" problems in NP. If you could solve **any one** of them in polynomial time, you could solve **every** problem in NP in polynomial time.
 - Whether $P = NP$ is a famous open problem with a **one-million-dollar** prize (Clay Mathematics Institute).
 - Many classic problems (e.g. subset-sum, travelling salesman decision version, Boolean satisfiability) are NP-complete. No polynomial-time algorithm is known for any of them.
+
+```text
+Assuming P != NP:
++----------------------------------------+
+|  NP  (verifiable in poly time)         |
+|   +-----------------+  +------------+  |
+|   | P (solvable in  |  | NP-Complete|  |
+|   |    poly time)   |  | (hardest)  |  |
+|   +-----------------+  +------------+  |
++----------------------------------------+
+```
 
 Everything covered above (sorting, searching, Fibonacci via DP) is comfortably within P. Exponential-time algorithms like naive Fibonacci are slow, but that's because the *algorithm* is inefficient, not because the *problem* is hard.
 
