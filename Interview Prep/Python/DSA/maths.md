@@ -43,7 +43,7 @@ When people hear "maths for DSA" they imagine algebra, trigonometry or heavy cal
 
 **Where these show up:** interview questions (prime checks, GCD, factors), LeetCode problems that say *"return the answer modulo $10^9 + 7$"*, and competitive-programming problems that look scary but collapse after one observation.
 
-**How to use this guide.** Each topic follows the same flow:
+**Structure of each topic.** Each topic follows the same flow:
 
 1. the **intuition** (why the idea works),
 2. the **brute-force** solution first (always do this first in an interview),

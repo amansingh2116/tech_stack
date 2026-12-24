@@ -40,7 +40,7 @@ Recursion  ──►  Memoization (top-down)  ──►  Tabulation (bottom-up) 
  O(2^n) ...        O(states)                    O(states)                     O(smaller)
 ```
 
-This guide builds that flow on the simplest problem (Fibonacci), then applies it across every major DP pattern:
+Below, we build that flow on the simplest problem (Fibonacci), then apply it across every major DP pattern:
 
 | Pattern | Problems |
 |---|---|

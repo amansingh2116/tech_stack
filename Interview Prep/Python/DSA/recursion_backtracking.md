@@ -52,7 +52,7 @@ Recursion  ──►  call stack, base case, recurrence  ──►  memoization 
 
 How each topic is taught here: **intuition first → brute-force / simple version → optimisation → Python code with expected output → time and space complexity**.
 
-> **Companion guides.** Recurrence relations such as $T(n) = T(n-1) + T(n-2) + O(1)$ and Akra-Bazzi are in the *Time & Space Complexity* guide. This guide uses their results.
+> **Related notes:** Recurrence relations such as $T(n) = T(n-1) + T(n-2) + O(1)$ and Akra-Bazzi are covered in [complexity.md](complexity.md). These notes use their results directly.
 
 ---
 
@@ -1649,7 +1649,7 @@ Let $L$ = `len(word)`, grid size $R \times C$. There are $R \cdot C$ starting ce
 
 **Example:** `[2, 3, 1, 1, 4]` → `2` (jump $0 \to 1$, then $1 \to 4$).
 
-This problem is a good lesson in *recursion → optimisation*: the brute-force recursion is backtracking-like, but there are better solutions, which is exactly why the guide's rule is "backtracking only when you need all answers".
+This problem is a good lesson in *recursion → optimisation*: the brute-force recursion is backtracking-like, but there are better solutions, which is why we only use backtracking when we need *all* answers.
 
 ### 19.1 Brute force recursion
 
